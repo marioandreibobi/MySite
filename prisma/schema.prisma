@@ -1,0 +1,82 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── USER ───────────────────────────────────────────────
+// Stores registered users. Every post, comment, and message belongs to a user.
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  bio       String?
+  avatar    String?
+  location  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts    Post[]
+  comments Comment[]
+
+  // Messages this user has sent / received
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+}
+
+// ─── POST ───────────────────────────────────────────────
+// A blog article written by a user.
+model Post {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  published Boolean  @default(false)
+  likes     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation: every post belongs to one author
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  comments Comment[]
+}
+
+// ─── COMMENT ────────────────────────────────────────────
+// A comment left on a post by a user.
+model Comment {
+  id        String   @id @default(uuid())
+  text      String
+  createdAt DateTime @default(now())
+
+  // Relation: belongs to a post
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // Relation: belongs to an author
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+}
+
+// ─── MESSAGE ────────────────────────────────────────────
+// A direct message between two users (for the chat feature).
+model Message {
+  id        String   @id @default(uuid())
+  text      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relation: sender
+  senderId String
+  sender   User   @relation("SentMessages", fields: [senderId], references: [id])
+
+  // Relation: receiver
+  receiverId String
+  receiver   User   @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
